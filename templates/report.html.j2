@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ company_name }} ({{ ticker }}) — Equity Tear Sheet</title>
+<style>{{ css|safe }}</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="tombstone">{{ ticker }} · Equity Brief · {{ ticker }}</div>
+  <div class="masthead">
+    <div class="eyebrow">Equity Brief · No. 001</div>
+    <h1 class="name">{{ company_name.split(' ')[0] }} <em>{{ ' '.join(company_name.split(' ')[1:]) if company_name.split(' ')|length > 1 else '' }}</em></h1>
+    <div class="ticker">{{ ticker }} · {{ key_facts.sector }}</div>
+  </div>
+  <div class="dateline">
+    <strong>{{ report_date }}</strong>
+    Prepared for the reader
+  </div>
+</header>
+
+<section class="key-facts">
+  <div class="cell">
+    <div class="label">Sector</div>
+    <div class="value">{{ key_facts.sector }}</div>
+  </div>
+  <div class="cell">
+    <div class="label">Industry</div>
+    <div class="value">{{ key_facts.industry }}</div>
+  </div>
+  <div class="cell">
+    <div class="label">Market cap</div>
+    <div class="value">{{ key_facts.market_cap }}</div>
+  </div>
+  <div class="cell">
+    <div class="label">CIK</div>
+    <div class="value">{{ key_facts.cik }}</div>
+  </div>
+  <div class="cell">
+    <div class="label">Employees</div>
+    <div class="value">{{ key_facts.employees }}</div>
+  </div>
+</section>
+
+<section>
+  <h2>Why &amp; how</h2>
+  <p class="toelichting">{{ toelichting }}</p>
+</section>
+
+<section>
+  <h2>Leadership</h2>
+  <table class="leadership">
+    <thead>
+      <tr><th>Role</th><th>Name</th><th>Title</th><th style="text-align:right">Age</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>CEO</td>
+        <td>{{ officers.ceo.name if officers.ceo else "N/A" }}</td>
+        <td>{{ officers.ceo.title if officers.ceo else "—" }}</td>
+        <td style="text-align:right; font-family: 'IBM Plex Mono', monospace;">{{ officers.ceo.age if officers.ceo else "—" }}</td>
+      </tr>
+      <tr>
+        <td>CFO</td>
+        <td>{{ officers.cfo.name if officers.cfo else "N/A" }}</td>
+        <td>{{ officers.cfo.title if officers.cfo else "—" }}</td>
+        <td style="text-align:right; font-family: 'IBM Plex Mono', monospace;">{{ officers.cfo.age if officers.cfo else "—" }}</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Price history</h2>
+  <div class="chart"><img src="{{ price_chart_img }}" alt="5-year price history"></div>
+</section>
+
+<section>
+  <h2>Revenue</h2>
+  <div class="chart"><img src="{{ revenue_chart_img }}" alt="Revenue last 4 years"></div>
+</section>
+
+<section>
+  <h2>Key ratios</h2>
+  <div class="ratios-grid">
+    <div class="ratio-block">
+      <h3>Liquidity</h3>
+      <table>
+        {% for k, v in ratios.liquidity.items() %}
+        <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="ratio-block">
+      <h3>Solvency</h3>
+      <table>
+        {% for k, v in ratios.solvency.items() %}
+        <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="ratio-block">
+      <h3>Profitability</h3>
+      <table>
+        {% for k, v in ratios.profitability.items() %}
+        <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="ratio-block">
+      <h3>Valuation</h3>
+      <table>
+        {% for k, v in ratios.valuation.items() %}
+        <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% if ratios.is_bank %}
+    <div class="banking-note">
+      Note — Liquidity and Debt/Equity ratios are not directly comparable for banks
+      due to their balance-sheet structure. Refer to regulatory capital ratios (Tier 1, CET1)
+      for solvency assessment.
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section>
+  <h2>Peer comparison</h2>
+  <table class="comps">
+    <thead>
+      <tr>
+        <th>Ticker</th><th>Name</th><th>Market cap</th><th>P/E</th><th>P/B</th><th>ROE</th><th>Div. yield</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="self">
+        <td>{{ ticker }}</td>
+        <td>{{ company_name }}</td>
+        <td>{{ key_facts.market_cap }}</td>
+        <td>{{ self_metrics.pe }}</td>
+        <td>{{ self_metrics.pb }}</td>
+        <td>{{ self_metrics.roe }}</td>
+        <td>{{ self_metrics.dividend_yield }}</td>
+      </tr>
+      {% for p in peers %}
+      <tr>
+        <td>{{ p.ticker }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.market_cap }}</td>
+        <td>{{ p.pe }}</td>
+        <td>{{ p.pb }}</td>
+        <td>{{ p.roe }}</td>
+        <td>{{ p.dividend_yield }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Recent dispatches</h2>
+  {% if news %}
+  <ul class="news">
+    {% for n in news %}
+    <li>
+      <span class="date">{{ n.date }}</span>
+      <span class="source">{{ n.publisher }}</span>
+      <span class="headline">
+        {% if n.link %}<a href="{{ n.link }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p style="font-family: 'Fraunces', Georgia, serif; font-style: italic; color: var(--ink-faint);">No recent news available.</p>
+  {% endif %}
+</section>
+
+<footer class="footer">
+  Data · Yahoo Finance &nbsp;·&nbsp; Compiled {{ report_date }} &nbsp;·&nbsp; {{ ticker }}
+  <div class="disclaimer">
+    For informational purposes only. Not investment advice. Data may be delayed or incomplete.
+  </div>
+</footer>
+
+</body>
+</html>
